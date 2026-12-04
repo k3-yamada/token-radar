@@ -134,7 +134,7 @@
     marker.dataset.tip = text;
     return attrs(marker, { role: 'img', 'aria-label': text });
   }
-  var LC_LABEL = 'share of protocols this age that record a token (cross-sectional share, not a launch probability; not used in the value or the rank)';
+  var LC_LABEL = 'share of protocols this age with a token record (cross-sectional, not a launch probability; unused in value and rank)';
   function note(text) { return el('p', 'peer-detail', text); }
   function category(r) { return r.category || 'Other'; }
   function pct(x) { return (100 * x).toFixed(1) + '%'; }
@@ -287,7 +287,7 @@
     var q = v.data.rows.map(function (r) { return r.value_high_usd / r.value_low_usd; }), lo = Math.min.apply(0, q), A = v.data.grade_rules.A.max_band_ratio;
     if (lo > A) summary.appendChild(el('span', '', 'A needs high/low ≤ ' + A + '×; every band here is ' + lo.toFixed(1) + '–' + Math.max.apply(0, q).toFixed(1) + '×, so none is A.'));
     var table = el('table'), head = el('thead'), tr = el('tr'), sorted;
-    [['Rank', 'rank'], ['Protocol', 'name'], ['Category', 'category'], ['Chains', ''], ['TVL', 'tvl'], ['7d · age', '', 'Value inputs: 7-day TVL change, days since listed.'], ['Implied value', 'value', 'The whisker is the uncertainty band.'], ['Farm · cost', '', 'Capital · weeks · cost, fees + time; BE = break-even multiple of the implied value. Assumed: gas per chain, ' + FARM.minutes + ' min per step, time $' + FARM.hourly + '/hour.']].forEach(function (x, i) {
+    [['Rank', 'rank'], ['Protocol', 'name'], ['Category', 'category'], ['Chains', ''], ['TVL', 'tvl'], ['7d · age', '', 'Value inputs: 7-day TVL change, days since listed.'], ['Implied value', 'value', 'The whisker is the uncertainty band.'], ['Farm · cost', '', 'Capital · weeks · cost, fees + time; BE = break-even launch value ÷ implied value; above 1×, the model’s value does not repay the plan. Assumed: gas per chain, ' + FARM.minutes + ' min per step, time $' + FARM.hourly + '/hour.']].forEach(function (x, i) {
       var th = el('th', 'c' + i), b = el(x[1] ? 'button' : 'span', '', x[0]);
       if (x[1]) {
         var on = v.sort === x[1];
@@ -486,11 +486,11 @@
     var take = el('div', 'what-takes');
     take.append(el('h3', '', 'What it takes'));
     var c = r.chains[0], fe = farmCost(r.plan_weeks, c);
-    take.appendChild(facts([['Plan capital', usd(r.plan_capital_usd)], ['Time span', r.plan_weeks + ' weeks'], ['Step executions', fe.runs], ['Hours', fe.hours], ['Cost, fees + time', usd(fe.low) + '–' + usd(fe.high)]]));
+    take.appendChild(facts([['Plan capital', usd(r.plan_capital_usd)], ['Time span', r.plan_weeks + ' weeks'], ['Step runs, step 4 weekly', fe.runs], ['Hours', fe.hours], ['Cost, fees + time', usd(fe.low) + '–' + usd(fe.high)]]));
     var share = d.calibration.filter(function (x) { return x.category === category(r); })[0];
     take.appendChild(note(share ? 'By protocol count: ' + share.peer_tokenized_count + ' of ' + share.peer_total_count + ' ' + category(r) + ' protocols have a market cap' : 'By TVL share (no calibration set): ' + pct(r.peer_token_share) + ' of ' + category(r) + ' TVL sits in protocols with a market cap'));
     var be = r.farm_economics;
-    take.appendChild(note('Assumed, not snapshot data: per-chain fees $' + fe.gas[0] + '-$' + fe.gas[1] + ' on ' + c + ' and ' + FARM.minutes + ' minutes per step, time at $' + FARM.hourly + '/hour' + (be ? '; verdict assumes ' + FARM.share * 100 + '% of launch value shared pro rata to capital as a share of TVL: this plan repays its cost only on a launch at ' + usd(be.break_even_implied_value_usd_low) + '–' + usd(be.break_even_implied_value_usd_high) + ' (' + Math.round(be.break_even_implied_value_usd_high / r.implied_value_usd) + '× implied value)' : '') + '.'));
+    take.appendChild(note((be ? 'Verdict: farm only if you expect a launch at ' + usd(be.break_even_implied_value_usd_low) + '–' + usd(be.break_even_implied_value_usd_high) + ' or more (' + Math.round(be.break_even_implied_value_usd_high / r.implied_value_usd) + '× implied value); below that, skip. ' : '') + 'Assumed, not snapshot data: per-chain fees $' + fe.gas[0] + '-$' + fe.gas[1] + ' on ' + c + ', ' + FARM.minutes + ' minutes per step, time at $' + FARM.hourly + '/hour' + (be ? ', ' + FARM.share * 100 + '% of launch value shared pro rata to capital as a share of TVL' : '') + '.'));
     s.appendChild(take);
     var steps = el('ol', 'steps');
     r.farm_steps.forEach(function (x) { x = x.split(/ (?=Cost: )/); steps.appendChild(el('li', '', x[0])).appendChild(el('small', 'cost', x[1])); });

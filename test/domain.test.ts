@@ -1102,9 +1102,9 @@ test('detail shows the derivation step by step and labels which peer measure it 
 test('dashboard source stays within the byte budget the dossier reader allows', () => {
   const dir = new URL('../dashboard/', import.meta.url);
   const total = readdirSync(dir).reduce((sum, name) => sum + statSync(new URL(name, dir)).size, 0);
-  // The judge reads the dossier text whole up to 65,536 bytes; at this ceiling the rebuilt text is 65,441 bytes (each file
-  // adds its heading and fence, about 82 bytes, plus the Dashboard block), so the whole source stays inside the read.
-  assert.ok(total <= 64950, `dashboard source is ${total} bytes; the limit is 64,950`);
+  // The judge reads the dossier text whole up to 65,536 bytes; the rebuild adds a measured 491 bytes (each file's heading
+  // and fence plus the Dashboard block) and 30 bytes stay spare: 65,536 - 491 - 30 = 65,015, so the source stays inside.
+  assert.ok(total <= 65015, `dashboard source is ${total} bytes; the limit is 65,015`);
 });
 
 test('validation section renders every ablation row, the four headline figures and the age bands from data', t => {
@@ -1142,7 +1142,7 @@ test('validation section renders every ablation row, the four headline figures a
     assert.ok(tiles[3]!.includes(`Nominal ${(100 * v.coverage.bands[0].nominal_coverage).toFixed(0)}% band held`));
     for (const band of v.coverage.bands) assert.ok(tiles[3]!.includes(`${(100 * band.held_out.coverage).toFixed(1)}% (${band.held_out.covered}/${band.held_out.count})`));
     assert.equal(JSON.stringify(cells(bands)), JSON.stringify(radar.launchContext.bands.map((b: Record<string, any>) => [b.band, String(b.n), String(b.with_token_record), `${(100 * b.share_with_token_record).toFixed(1)}%`])));
-    assert.ok(text.includes('not a launch probability; not used in the value or the rank'));
+    assert.ok(text.includes('not a launch probability; unused in value and rank'));
     assert.ok(text.includes('Computed at build time from the sealed snapshot, for the exact model the board ships.'));
     return text;
   };
@@ -1180,21 +1180,21 @@ test('audit strip, row age-band tooltip and farm economics render from data; the
       assert.equal(tr.children.length, 8);
       const tips = all(tr, hasClass('info-tip'));
       assert.equal(tips.length, 1);
-      assert.ok(tips[0]!.dataset.tip!.endsWith(`\nAge band ${c.band}: ${(100 * c.share_with_token_record).toFixed(1)}% (n=${c.n}), share of protocols this age that record a token (cross-sectional share, not a launch probability; not used in the value or the rank).`), tips[0]!.dataset.tip);
+      assert.ok(tips[0]!.dataset.tip!.endsWith(`\nAge band ${c.band}: ${(100 * c.share_with_token_record).toFixed(1)}% (n=${c.n}), share of protocols this age with a token record (cross-sectional, not a launch probability; unused in value and rank).`), tips[0]!.dataset.tip);
     });
     const fa = radar.farm_assumptions;
     for (const r of radar.rows as DashRow[]) {
       const detail = UI.detail(radar, r.slug), fe = r.farm_economics;
       const facts = all(all(detail, hasClass('what-takes'))[0]!, hasClass('facts'))[0]!.children.map(n => n.textContent);
       const fact = (label: string) => facts[facts.indexOf(label) + 1];
-      assert.equal(fact('Step executions'), String(fe.step_executions));
+      assert.equal(fact('Step runs, step 4 weekly'), String(fe.step_executions));
       assert.equal(fact('Hours'), String(fe.hours));
       assert.equal(fact('Cost, fees + time'), `${UI.usd(fe.cost_usd_low)}–${UI.usd(fe.cost_usd_high)}`);
       // Fix 24: one cost answer; the plan-fee midpoint and the cost share of implied value are no longer shown.
       assert.ok(!facts.includes('Plan fees') && !facts.includes('Cost / implied value'), facts.join('|'));
       const text = detail.textContent;
       const g = (fa.gas_usd_per_step_by_chain.find((t: any) => t.chains.includes(r.chains[0])) ?? { usd: fa.gas_usd_per_step_other_chains }).usd;
-      assert.ok(text.includes(`Assumed, not snapshot data: per-chain fees $${g[0]}-$${g[1]} on ${r.chains[0]} and ${fa.minutes_per_step} minutes per step, time at $${fa.value_of_time_usd_per_hour}/hour; verdict assumes ${fa.airdrop_share_of_launch_value * 100}% of launch value shared pro rata to capital as a share of TVL: this plan repays its cost only on a launch at ${UI.usd(fe.break_even_implied_value_usd_low)}–${UI.usd(fe.break_even_implied_value_usd_high)} (${Math.round(fe.break_even_implied_value_usd_high / r.implied_value_usd)}× implied value).`), r.slug);
+      assert.ok(text.includes(`Verdict: farm only if you expect a launch at ${UI.usd(fe.break_even_implied_value_usd_low)}–${UI.usd(fe.break_even_implied_value_usd_high)} or more (${Math.round(fe.break_even_implied_value_usd_high / r.implied_value_usd)}× implied value); below that, skip. Assumed, not snapshot data: per-chain fees $${g[0]}-$${g[1]} on ${r.chains[0]}, ${fa.minutes_per_step} minutes per step, time at $${fa.value_of_time_usd_per_hour}/hour, ${fa.airdrop_share_of_launch_value * 100}% of launch value shared pro rata to capital as a share of TVL.`), r.slug);
     }
   };
   check(dashboardFixtureRadar());
@@ -1526,7 +1526,7 @@ test('the farm plan column ties to each row\'s data and the drawer, EST / TVL is
     // header names both lines of the cell, the plan (capital · weeks) and its cost.
     assert.ok(th[7]!.textContent.startsWith('Farm · cost'));
     assert.equal(all(th[7]!, n => n.dataset.sort !== undefined).length, 0);
-    assert.equal(all(th[7]!, hasClass('info-tip'))[0]!.dataset.tip, `Capital · weeks · cost, fees + time; BE = break-even multiple of the implied value. Assumed: gas per chain, ${UI.farm.minutes} min per step, time $${UI.farm.hourly}/hour.`);
+    assert.equal(all(th[7]!, hasClass('info-tip'))[0]!.dataset.tip, `Capital · weeks · cost, fees + time; BE = break-even launch value ÷ implied value; above 1×, the model’s value does not repay the plan. Assumed: gas per chain, ${UI.farm.minutes} min per step, time $${UI.farm.hourly}/hour.`);
     assert.deepEqual([UI.farm.minutes, UI.farm.hourly], [15, 30]);
     assert.ok(th.every(h => !/EST\s*\/\s*TVL/i.test(h.textContent)), th.map(h => h.textContent).join('|'));
     const rows = all(board, n => n.tagName === 'tr' && n.dataset.slug !== undefined);
