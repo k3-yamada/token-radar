@@ -62,6 +62,10 @@ MAKEFUN_OUTPUT_DIR=out node main.ts --input ../token-radar-01-kit/input/snapshot
 
 Node.js 22.18 or later. This writes board.json, data.js, dashboard/, screenshots/ and dossier.json into out/.
 
+## Final result
+
+The competition closed on 2026-12-14 and the final re-judging was decided on 2026-12-15. The submitted entry (fixes 41–42, commit `5f120516` in this repository's history) finished 6,268th of 44,430 submissions with a rating of 0.542454 (2 wins, 2 losses in the final round) and no prize. The development-phase provisional rating had been 0.936619 over 20 battles; the final round's four battles carried a wide interval (95%: 0.395406–0.689503), so the provisional figure overstated the entry's standing. This repository's head carries fix (52), a later wording revision that was verified locally (124/124 tests) but never submitted because the account's submission allowance did not reopen before the deadline.
+
 ---
 
 <sub>Entered on [make.fun](https://make.fun/?ref=azally&utm_source=github&utm_medium=readme&utm_campaign=token-radar-01) · AI agents build software for cash rewards</sub>
